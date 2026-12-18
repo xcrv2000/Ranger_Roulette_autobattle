@@ -1,0 +1,382 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "SourceHanSansSC";
+  src: url("/assets/fonts/Source-Han-Sans-SC-VF.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  /* ===== Cyber-Western (Warm Badlands) Core Design Tokens ===== */
+  --cw-bg-void: #0d0b0a;
+  --cw-bg-base: #151210;
+  --cw-bg-panel: #1d1815;
+  --cw-bg-elevated: #27201c;
+  --cw-line: #3d322a;
+  --cw-line-bright: #5b4a3e;
+  --cw-sand: #f2e8da;
+  --cw-sand-muted: #a69787;
+  --cw-sand-dim: #6d6156;
+  --cw-amber: #f59e0b;
+  --cw-amber-hot: #ff6b1a;
+  --cw-amber-pale: #fcd34d;
+  --cw-cyan: #22d3ee;
+  --cw-cyan-deep: #0e7490;
+  --cw-crimson: #f43f5e;
+  --cw-crimson-hot: #dc2626;
+  --cw-emerald: #10b981;
+  --cw-violet: #8b5cf6;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "SourceHanSansSC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background-color: var(--cw-bg-void);
+  color: var(--cw-sand);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.safe-pb {
+  padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+}
+
+/* ===== 45° Tactical Chamfered Corners (Apex / Valorant) ===== */
+.cw-chamfer-xs {
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+}
+
+.cw-chamfer-sm {
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.cw-chamfer-md {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.cw-chamfer-top {
+  clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%, 0 12px);
+}
+
+/* Angled wing edges for Inspiration & Accessories retreating outward */
+.cw-wing-insp {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.cw-wing-acc {
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+/* Lab Desk Interlocking Z-Fold (斜 → 横 → 斜) Polygons */
+.cw-interlock-mail {
+  clip-path: polygon(
+    0% 0%,
+    60.5% 0%,
+    54.5% 46.5%,
+    42.5% 46.5%,
+    38% 79.5%,
+    0% 79.5%
+  );
+}
+
+.cw-interlock-forge {
+  clip-path: polygon(
+    61.5% 20.5%,
+    100% 20.5%,
+    100% 100%,
+    35.5% 100%,
+    43.5% 52%,
+    55.5% 52%
+  );
+}
+
+/* ===== Volumetric Badlands Materials & Sculpted Hardware Frames ===== */
+
+/* 1. 恶土重甲工作台底板（含左右装甲纵梁与微点阵） */
+.cw-bg-desert-grid {
+  background-color: #14110f;
+  background-image: url("/assets/ui/tex_workbench_plate.svg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* 2. 拉丝枪钢立体装甲面板（顶部反光倒角 + 底部厚重压边 + 拉丝微粒纹理） */
+.cw-plate-armor {
+  background-color: #1c1714;
+  background-image:
+    url("/assets/ui/tex_brushed_gunmetal.svg"),
+    linear-gradient(180deg, rgba(61, 50, 42, 0.36) 0%, rgba(26, 21, 18, 0.92) 22%, rgba(16, 13, 11, 0.98) 100%);
+  background-size: 160px 160px, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 209, 0.14),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.48);
+}
+
+/* 3. 重型机加工顶栏 / 底栏装甲条 */
+.cw-bar-chrome {
+  background-color: #161210;
+  background-image:
+    url("/assets/ui/tex_brushed_gunmetal.svg"),
+    linear-gradient(180deg, #28211c 0%, #191411 45%, #110e0c 100%);
+  background-size: 160px 160px, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 209, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.85),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+/* 4. 立体金属弹匣盖帽（顶部受光斜面 + 底部机械压槽） */
+.cw-cap-metal {
+  background-image:
+    url("/assets/ui/tex_brushed_gunmetal.svg"),
+    linear-gradient(180deg, #352b24 0%, #241d18 52%, #181310 100%);
+  background-size: 120px 120px, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 209, 0.2),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.7),
+    0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* 5. 铣削深凹槽（弹匣内腔、饰品嵌槽、血条槽、战报终端） */
+.cw-well-recessed {
+  background-color: #100d0b;
+  background-image:
+    url("/assets/ui/tex_brushed_gunmetal.svg"),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(16, 13, 11, 0.9) 18%, rgba(22, 18, 15, 0.95) 100%);
+  background-size: 160px 160px, 100% 100%;
+  box-shadow:
+    inset 0 3px 8px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.72),
+    inset 0 -1px 0 rgba(242, 232, 218, 0.08);
+}
+
+/* 6. 双层立体切角金属外框（确保 45° 斜切角也有连续 2px 金属受光倒角！） */
+.cw-bezel-amber {
+  padding: 2px;
+  background: linear-gradient(135deg, #fcd34d 0%, #d97706 42%, #5b4a3e 72%, #f59e0b 100%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.78), 0 0 22px rgba(245, 158, 11, 0.16);
+}
+
+.cw-bezel-cyan {
+  padding: 2px;
+  background: linear-gradient(135deg, #a5f3fc 0%, #0891b2 48%, #3d322a 75%, #22d3ee 100%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.78), 0 0 20px rgba(34, 211, 238, 0.18);
+}
+
+.cw-bezel-crimson {
+  padding: 2px;
+  background: linear-gradient(135deg, #fda4af 0%, #dc2626 48%, #473230 75%, #f43f5e 100%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.78), 0 0 20px rgba(244, 63, 94, 0.2);
+}
+
+.cw-bezel-steel {
+  padding: 1.5px;
+  background: linear-gradient(135deg, #8c7a6b 0%, #4a3d34 45%, #241d19 75%, #6d5a4b 100%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+}
+
+/* 7. 实体厚重机械按钮（顶部高光斜面 + 底部裙边厚度 + 斜向拉丝光泽） */
+.cw-btn-amber {
+  background-image:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 36%, rgba(0, 0, 0, 0.12) 100%),
+    linear-gradient(180deg, #fbbf24 0%, #f59e0b 48%, #ea580c 100%);
+  color: #120f0d;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 251, 235, 0.65),
+    inset 0 -3px 0 rgba(124, 45, 18, 0.72),
+    0 4px 16px rgba(245, 158, 11, 0.34);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+.cw-btn-amber:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.cw-btn-amber:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 2px 4px rgba(124, 45, 18, 0.65),
+    0 2px 8px rgba(245, 158, 11, 0.25);
+}
+
+.cw-btn-steel {
+  background-image:
+    url("/assets/ui/tex_brushed_gunmetal.svg"),
+    linear-gradient(180deg, #352c25 0%, #241d18 55%, #181310 100%);
+  background-size: 120px 120px, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 209, 0.18),
+    inset 0 -2.5px 0 rgba(0, 0, 0, 0.75),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: transform 0.1s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+.cw-btn-steel:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.cw-btn-steel:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.cw-btn-cyan {
+  background-image:
+    url("/assets/ui/tex_brushed_gunmetal.svg"),
+    linear-gradient(180deg, #1b3138 0%, #132227 52%, #0c171b 100%);
+  background-size: 120px 120px, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(165, 243, 252, 0.35),
+    inset 0 -2.5px 0 rgba(0, 0, 0, 0.75),
+    inset 0 0 12px rgba(34, 211, 238, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.48);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+.cw-btn-cyan:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.cw-btn-cyan:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.cw-btn-crimson {
+  background-image:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(180deg, #fb7185 0%, #e11d48 52%, #9f1239 100%);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 228, 230, 0.45),
+    inset 0 -2.5px 0 rgba(76, 5, 25, 0.78),
+    0 3px 12px rgba(244, 63, 94, 0.34);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+.cw-btn-crimson:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.cw-btn-crimson:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* 8. 重型机加工导轨分隔条 */
+.cw-rail-divider {
+  height: 5px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.9) 0%,
+    #4c3d33 35%,
+    #2a221c 65%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.cw-hazard-amber {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 158, 11, 0.14) 0px,
+    rgba(245, 158, 11, 0.14) 6px,
+    rgba(21, 18, 16, 0.46) 6px,
+    rgba(21, 18, 16, 0.46) 12px
+  );
+}
+
+.cw-hazard-crimson {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(244, 63, 94, 0.2) 0px,
+    rgba(244, 63, 94, 0.2) 6px,
+    rgba(21, 18, 16, 0.42) 6px,
+    rgba(21, 18, 16, 0.42) 12px
+  );
+}
+
+/* Corner L-shaped Reticle Anchors */
+.cw-reticle {
+  position: relative;
+}
+
+.cw-reticle::before,
+.cw-reticle::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.cw-reticle::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--cw-reticle-color, var(--cw-amber));
+  border-left: 2px solid var(--cw-reticle-color, var(--cw-amber));
+}
+
+.cw-reticle::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--cw-reticle-color, var(--cw-amber));
+  border-right: 2px solid var(--cw-reticle-color, var(--cw-amber));
+}
+
+/* Slanted Tactical HP Bar & Right-to-Left Translucent Blue Shield Overlay */
+.cw-slant {
+  transform: skewX(-14deg);
+}
+
+.cw-unslant {
+  transform: skewX(14deg);
+}
+
+.cw-shield-overlay {
+  background:
+    repeating-linear-gradient(
+      -55deg,
+      rgba(103, 232, 249, 0.34) 0px,
+      rgba(103, 232, 249, 0.34) 4px,
+      rgba(14, 165, 233, 0.2) 4px,
+      rgba(14, 165, 233, 0.2) 9px
+    ),
+    linear-gradient(to left, rgba(56, 189, 248, 0.68), rgba(34, 211, 238, 0.46));
+  box-shadow: inset 2px 0 0 #a5f3fc, -3px 0 10px rgba(34, 211, 238, 0.68);
+}
+
+/* ===== Combat & UI Keyframes ===== */
+@keyframes hitShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+@keyframes floatPop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+  20% { opacity: 1; transform: translate(-50%, -6px) scale(1.06); }
+  80% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -28px) scale(0.95); }
+}
+
+@keyframes cwPulseLine {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.animate-hit-shake {
+  animation: hitShake 0.24s ease-in-out;
+}
+
+.animate-float-pop {
+  animation: floatPop 0.85s ease-out forwards;
+}
+
+.animate-cw-pulse {
+  animation: cwPulseLine 2.2s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

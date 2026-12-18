@@ -1,0 +1,12 @@
+# 与已有 Caddy 容器共享 Docker 网络时使用的覆盖文件。
+# 用法：docker compose -f docker-compose.yml -f docker-compose.caddy.yml up -d --build
+services:
+  roaming-roulette:
+    networks:
+      - shared
+
+networks:
+  shared:
+    external: true
+    # 可用环境变量 SHARED_WEB_NETWORK 覆盖；默认指向本机现有 Caddy 所在网络
+    name: ${SHARED_WEB_NETWORK:-danmaku-web_default}

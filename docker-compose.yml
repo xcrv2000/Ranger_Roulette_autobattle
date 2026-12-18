@@ -1,0 +1,14 @@
+services:
+  roaming-roulette:
+    build: .
+    container_name: roaming-roulette-autobattler
+    restart: unless-stopped
+    ports:
+      # 默认只绑定本机回环地址，公网访问请交给 Caddy / Nginx 反向代理
+      - "127.0.0.1:3001:3001"
+    environment:
+      - PORT=3001
+      - HOST=0.0.0.0
+      - DB_PATH=/app/data/roaming-roulette.db
+    volumes:
+      - ./server-data:/app/data

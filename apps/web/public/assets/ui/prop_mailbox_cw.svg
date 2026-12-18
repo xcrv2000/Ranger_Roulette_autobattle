@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 200" width="260" height="200">
+  <defs>
+    <radialGradient id="mailGlow" cx="56%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.38"/>
+      <stop offset="55%" stop-color="#ff6b1a" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#151210" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mailBodyTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4d3d31"/>
+      <stop offset="52%" stop-color="#2c231d"/>
+      <stop offset="100%" stop-color="#1b1512"/>
+    </linearGradient>
+    <linearGradient id="brassRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="48%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#78350f"/>
+    </linearGradient>
+    <linearGradient id="steelPost" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3c322b"/>
+      <stop offset="45%" stop-color="#241e1a"/>
+      <stop offset="100%" stop-color="#120f0d"/>
+    </linearGradient>
+    <linearGradient id="cyanEnergy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="100%" stop-color="#0891b2"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 氛围背光与硬边六角准星底图 -->
+  <rect width="260" height="200" fill="url(#mailGlow)"/>
+  <polygon points="146,16 216,54 216,132 146,170 76,132 76,54" fill="#f59e0b" opacity="0.08" stroke="#f59e0b" stroke-opacity="0.22" stroke-width="1.2"/>
+
+  <!-- 地面硬边投影 -->
+  <polygon points="94,184 190,174 202,188 106,194" fill="#090706" opacity="0.72"/>
+
+  <!-- 装甲立柱与斜撑（带受光棱面） -->
+  <polygon points="130,130 152,130 156,188 126,188" fill="url(#steelPost)" stroke="#0d0b0a" stroke-width="2.5"/>
+  <polygon points="131,130 138,130 136,188 127,188" fill="#5b4a3e" opacity="0.55"/>
+  <!-- 柱身斜撑支架 -->
+  <polygon points="92,132 134,132 134,146 106,146" fill="#2a221c" stroke="#0d0b0a" stroke-width="2"/>
+  <polygon points="116,144 132,144 132,166 122,166" fill="#1c1613" stroke="#0d0b0a" stroke-width="1.8"/>
+
+  <!-- 邮筒主箱体（重金属硬边体块） -->
+  <path d="M62,92 C62,56 84,46 114,46 L186,46 C204,46 214,60 214,90 L214,134 L62,134 Z" fill="url(#mailBodyTop)" stroke="#0d0b0a" stroke-width="3"/>
+  <!-- 顶部硬边受光折面（Valorant 硬边平涂高光） -->
+  <path d="M110,48 L184,48 C198,48 206,56 210,72 L114,72 C108,58 106,50 110,48 Z" fill="#6b5545" opacity="0.65"/>
+  <!-- 箱体中段暗面与散热刻线 -->
+  <polygon points="118,96 212,96 212,132 118,132" fill="#181310" opacity="0.72"/>
+  <line x1="126" y1="84" x2="202" y2="84" stroke="#0d0b0a" stroke-width="2.5"/>
+  <line x1="126" y1="86" x2="202" y2="86" stroke="#f59e0b" stroke-opacity="0.38" stroke-width="1"/>
+
+  <!-- 黄铜加固绑带 + 立体铆钉 -->
+  <path d="M148,46 L166,46 L166,134 L148,134 Z" fill="url(#brassRim)" stroke="#0d0b0a" stroke-width="2.2"/>
+  <circle cx="157" cy="58" r="2.6" fill="#151210" stroke="#fde68a" stroke-width="1"/>
+  <circle cx="157" cy="92" r="2.6" fill="#151210" stroke="#fde68a" stroke-width="1"/>
+  <circle cx="157" cy="122" r="2.6" fill="#151210" stroke="#fde68a" stroke-width="1"/>
+
+  <!-- 尾部加强包边 -->
+  <path d="M196,48 C206,52 214,64 214,90 L214,134 L201,134 L201,90 C201,68 197,56 190,48 Z" fill="url(#brassRim)" stroke="#0d0b0a" stroke-width="2"/>
+
+  <!-- 邮筒前端黄铜装甲外唇 -->
+  <path d="M62,92 C62,56 80,46 98,46 C116,46 126,62 126,92 L126,134 L62,134 Z" fill="url(#brassRim)" stroke="#0d0b0a" stroke-width="3"/>
+  <!-- 深邃暗内舱 -->
+  <path d="M70,94 C70,64 83,55 96,55 C110,55 118,68 118,94 L118,127 L70,127 Z" fill="#0d0a09" stroke="#0d0b0a" stroke-width="2"/>
+
+  <!-- 仓内发光弹药补给包裹（琥珀金弹盒 + 电青加密卷轴） -->
+  <polygon points="75,112 104,84 115,95 86,123" fill="#f59e0b" stroke="#0d0b0a" stroke-width="2"/>
+  <polygon points="78,111 103,87 109,93 84,117" fill="#fde68a"/>
+  <polygon points="73,94 94,74 103,82 82,102" fill="url(#cyanEnergy)" stroke="#0d0b0a" stroke-width="2"/>
+  <polygon points="88,125 116,102 118,125" fill="#b45309" stroke="#0d0b0a" stroke-width="1.8"/>
+
+  <!-- 向前敞开的金属舱门（透视立体厚度） -->
+  <polygon points="62,132 126,132 90,164 24,160" fill="#2e241d" stroke="#0d0b0a" stroke-width="2.6"/>
+  <polygon points="66,135 118,135 88,160 34,157" fill="url(#brassRim)" opacity="0.35"/>
+  <polygon points="24,160 90,164 90,170 24,166" fill="#78350f" stroke="#0d0b0a" stroke-width="2"/>
+  <!-- 舱门卡扣 -->
+  <rect x="48" y="150" width="14" height="6" transform="rotate(3 48 150)" fill="#fcd34d" stroke="#0d0b0a" stroke-width="1.5"/>
+
+  <!-- 赛博全息信标小旗 + 信号发射波 -->
+  <g>
+    <!-- 信号脉冲弧（电青霓虹） -->
+    <path d="M192,26 A22,22 0 0 1 214,48" fill="none" stroke="#22d3ee" stroke-width="2.5" stroke-linecap="square"/>
+    <path d="M198,14 A35,35 0 0 1 229,45" fill="none" stroke="#22d3ee" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.7"/>
+    <!-- 旗杆与转轴 -->
+    <rect x="176" y="24" width="6" height="58" fill="#e6dace" stroke="#0d0b0a" stroke-width="2"/>
+    <polygon points="182,24 218,32 212,46 182,48" fill="#ff6b1a" stroke="#0d0b0a" stroke-width="2.2"/>
+    <polygon points="184,27 212,33 209,39 184,37" fill="#fcd34d"/>
+    <!-- 发光能量转轴 -->
+    <circle cx="179" cy="82" r="9" fill="url(#brassRim)" stroke="#0d0b0a" stroke-width="2.2"/>
+    <circle cx="179" cy="82" r="4" fill="#22d3ee"/>
+  </g>
+</svg>
