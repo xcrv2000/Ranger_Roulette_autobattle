@@ -99,3 +99,22 @@ your-domain.com {
     reverse_proxy 127.0.0.1:3001
 }
 ```
+
+## 服务器自动部署
+
+线上服务器的 `main` 分支已接入 systemd 自动部署定时器：
+
+- 每 2 分钟检查一次 GitHub 上 `main` 的最新提交；只有 `main` 的新提交会触发。
+- 检测到新提交后下载 GitHub 官方归档并重新构建镜像，构建成功后先启动预检容器做健康检查，通过后再切换正式服务。
+- 构建或预检失败不会切换当前运行版本；失败记录会写入日志，同一失败提交冷却 10 分钟后才会重试。
+- 自动同步不会覆盖 `server-data/`，SQLite 数据保留在服务器本地。
+
+该服务器直连 `github.com` 的 git 服务不可达，因此这里的实现不是字面意义上的 `git pull`，而是自动同步 GitHub 官方归档；对开发者而言效果一致：本地 `git push` 到 `main` 后等待两分钟左右即可上线。
+
+服务器上的维护命令：
+
+```bash
+systemctl list-timers ranger-autodeploy.timer
+systemctl status ranger-autodeploy.service
+journalctl -u ranger-autodeploy.service -f
+```
