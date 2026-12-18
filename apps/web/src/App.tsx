@@ -20,9 +20,11 @@ import {
 import {
   getOrCreatePlayerId,
   hasSavedNickname,
+  hasSeenTutorial,
   loadActiveRun,
   loadSavedNickname,
   loadUserSettings,
+  markTutorialSeen,
   requestMatchOrFallback,
   saveActiveRun,
   saveNickname,
@@ -31,6 +33,7 @@ import {
   type BattleSpeedPref,
   type ClientMatchResult,
 } from './utils/storage';
+import { preloadGameAssets } from './utils/preloadAssets';
 import { sfx } from './utils/sound';
 import { UI_TEXT, applyUiTextPatch, type UiTextSchema } from './utils/uiText';
 import { AccessoryIcon } from './components/AccessoryIcon';
@@ -41,6 +44,7 @@ import { BattleView } from './components/BattleView';
 import { EndScreen } from './components/EndScreen';
 import { CodexModal } from './components/CodexModal';
 import { LeaderboardModal } from './components/LeaderboardModal';
+import { TutorialModal } from './components/TutorialModal';
 import { DevAnnotatorDock } from './components/DevAnnotatorDock';
 
 type Screen = 'title' | 'lab' | 'battle' | 'end';
@@ -107,6 +111,7 @@ export function App() {
   } | null>(null);
   const [showCodex, setShowCodex] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
   const [settings, setSettings] = useState(() => {
     const loaded = loadUserSettings();
     sfx.enabled = loaded.soundOn;
@@ -139,6 +144,11 @@ export function App() {
   } | null>(null);
 
   const phoneContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // 启动时静默预加载全部压缩图集与立绘，大幅加速移动端/公网图片呈现
+  useEffect(() => {
+    preloadGameAssets();
+  }, []);
 
   // 启动时从服务端拉取已保存的文案覆盖，实现刷新/跨端一致
   useEffect(() => {
@@ -263,6 +273,10 @@ export function App() {
     const fresh = createNewRun(playerId, nickname, globalSeed);
     updateRun(fresh);
     setScreen('lab');
+    if (!hasSeenTutorial()) {
+      markTutorialSeen();
+      setShowTutorial(true);
+    }
   };
 
   const handleResumeRun = () => {
@@ -406,6 +420,7 @@ export function App() {
               onResumeRun={handleResumeRun}
               onOpenCodex={() => setShowCodex(true)}
               onOpenLeaderboard={() => setShowLeaderboard(true)}
+              onOpenTutorial={() => setShowTutorial(true)}
               onToggleSound={handleToggleSound}
               onChangeDefaultSpeed={handleChangeDefaultSpeed}
               onClearSavedRun={() => updateRun(null)}
@@ -421,6 +436,7 @@ export function App() {
               onStartBattle={handleStartBattle}
               onToggleSound={handleToggleSound}
               onOpenCodex={() => setShowCodex(true)}
+              onOpenTutorial={() => setShowTutorial(true)}
               onBackToTitle={() => setScreen('title')}
               onInspectCard={(card, star) => setInspectCard({ card, star })}
               onInspectAccessory={(id) => setInspectAccessoryId(id)}
@@ -456,6 +472,14 @@ export function App() {
 
           {showCodex && <CodexModal onClose={() => setShowCodex(false)} />}
           {showLeaderboard && <LeaderboardModal onClose={() => setShowLeaderboard(false)} />}
+          {showTutorial && (
+            <TutorialModal
+              onClose={() => {
+                markTutorialSeen();
+                setShowTutorial(false);
+              }}
+            />
+          )}
 
           {/* 全局通用长按子弹详情弹窗 */}
           <CardInspectModal

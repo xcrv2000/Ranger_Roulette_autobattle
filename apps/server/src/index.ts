@@ -245,11 +245,22 @@ app.post<{
   };
 });
 
-// 生产环境单容器托管前端静态文件
+// 生产环境单容器托管前端静态文件（静态图片/图集开启长缓存，大幅提升公网与移动端加载速度）
 if (fs.existsSync(WEB_DIST_DIR)) {
   await app.register(fastifyStatic, {
     root: WEB_DIST_DIR,
     prefix: '/',
+    cacheControl: false,
+    setHeaders(res, filePath) {
+      const normalized = filePath.replace(/\\/g, '/');
+      if (normalized.endsWith('/index.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (/\/assets\/index-[^/]+\.(js|css)$/.test(normalized)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (normalized.includes('/assets/')) {
+        res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      }
+    },
   });
 
   app.setNotFoundHandler((req, reply) => {

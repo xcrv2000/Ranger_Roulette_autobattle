@@ -1,12 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "SourceHanSansSC";
-  src: url("/assets/fonts/Source-Han-Sans-SC-VF.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   color-scheme: dark;
   /* ===== Cyber-Western (Warm Badlands) Core Design Tokens ===== */
@@ -34,7 +27,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-family: "SourceHanSansSC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   background-color: var(--cw-bg-void);
   color: var(--cw-sand);
   overscroll-behavior-y: none;

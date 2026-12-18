@@ -321,6 +321,7 @@ export function takeMailBullet(
   run: RunState,
   offerId: string,
   targetWheelIndex: number,
+  targetIndex?: number,
 ): { ok: boolean; error?: string } {
   if (run.status !== 'in_lab' || run.lab.mode !== 'mailbox') {
     return { ok: false, error: '当前未打开邮筒' };
@@ -332,16 +333,24 @@ export function takeMailBullet(
   if (!check.ok) return { ok: false, error: check.reason };
 
   offer.taken = true;
-  run.wheels[targetWheelIndex].bullets.push({
+  const targetBullets = run.wheels[targetWheelIndex].bullets;
+  const newBullet: BulletInstance = {
     uid: nextUid(run, 'b'),
     cardId: offer.cardId,
     star: 1,
-  });
+  };
+  if (typeof targetIndex === 'number' && Number.isInteger(targetIndex)) {
+    const insertAt = Math.max(0, Math.min(targetBullets.length, targetIndex));
+    targetBullets.splice(insertAt, 0, newBullet);
+  } else {
+    targetBullets.push(newBullet);
+  }
   return { ok: true };
 }
 
 export function enterForge(run: RunState): { ok: boolean; error?: string } {
   if (run.status !== 'in_lab') return { ok: false, error: '当前不在研发室' };
+  if (run.day <= 1) return { ok: false, error: '首场战斗后开放锻造' };
   if (run.lab.mode !== 'choose') return { ok: false, error: '本回合已选定模式' };
 
   const rng = advanceRng(run);
@@ -478,6 +487,7 @@ export function moveBullet(
   run: RunState,
   bulletUid: string,
   targetWheelIndex: number,
+  targetIndex?: number,
 ): { ok: boolean; error?: string } {
   if (run.status !== 'in_lab') return { ok: false, error: '当前不在研发室' };
   let sourceWheelIdx = -1;
@@ -491,16 +501,33 @@ export function moveBullet(
     }
   }
   if (sourceWheelIdx < 0) return { ok: false, error: '未找到该子弹' };
+
+  const bullet = run.wheels[sourceWheelIdx].bullets[bulletIdx];
+
   if (sourceWheelIdx === targetWheelIndex) {
+    if (typeof targetIndex !== 'number' || !Number.isInteger(targetIndex)) {
+      return { ok: true };
+    }
+    const list = run.wheels[sourceWheelIdx].bullets;
+    const rawTarget = Math.max(0, Math.min(list.length, targetIndex));
+    const insertAt = bulletIdx < rawTarget ? rawTarget - 1 : rawTarget;
+    if (insertAt === bulletIdx) return { ok: true };
+    list.splice(bulletIdx, 1);
+    list.splice(Math.max(0, Math.min(list.length, insertAt)), 0, bullet);
     return { ok: true };
   }
 
-  const bullet = run.wheels[sourceWheelIdx].bullets[bulletIdx];
   const check = canPlaceCardInWheel(run, bullet.cardId, targetWheelIndex);
   if (!check.ok) return { ok: false, error: check.reason };
 
   run.wheels[sourceWheelIdx].bullets.splice(bulletIdx, 1);
-  run.wheels[targetWheelIndex].bullets.push(bullet);
+  const targetBullets = run.wheels[targetWheelIndex].bullets;
+  if (typeof targetIndex === 'number' && Number.isInteger(targetIndex)) {
+    const insertAt = Math.max(0, Math.min(targetBullets.length, targetIndex));
+    targetBullets.splice(insertAt, 0, bullet);
+  } else {
+    targetBullets.push(bullet);
+  }
   return { ok: true };
 }
 

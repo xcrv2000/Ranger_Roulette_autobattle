@@ -6,11 +6,13 @@ export interface AtlasEntry {
   rows: number;
 }
 
-const S1 = '/assets/icons/bullets_1.jpg';
-const S2 = '/assets/icons/bullets_2.jpg';
-const S3 = '/assets/icons/bullets_3.jpg';
-const S4 = '/assets/icons/bullets_4.jpg';
-const ACC = '/assets/icons/accessories_1.jpg';
+const S1 = '/assets/icons/bullets_1.jpg?v=2';
+const S2 = '/assets/icons/bullets_2.jpg?v=2';
+const S3 = '/assets/icons/bullets_3.jpg?v=2';
+const S4 = '/assets/icons/bullets_4.jpg?v=2';
+const ACC = '/assets/icons/accessories_1.jpg?v=2';
+
+export const ICON_SHEET_URLS = [S1, S2, S3, S4, ACC] as const;
 
 const g4 = (sheet: string, col: number, row: number): AtlasEntry => ({
   sheet,

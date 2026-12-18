@@ -13,8 +13,10 @@ import {
   deriveNextBattleSeed,
   enterForge,
   forgeOffer,
+  getCardDef,
   getDisplayWheelOrder,
   getMergeableGroupsInWheel,
+  getScaledCardDescription,
   manualMergeInWheel,
   moveBullet,
   openMailbox,
@@ -290,17 +292,21 @@ describe('Deterministic Battle Engine', () => {
 });
 
 describe('Arknights-Style Bullet Lab Engine', () => {
-  it('enforces choose-before-roll mutual exclusion between mailbox and forge', () => {
+  it('enforces choose-before-roll mutual exclusion between mailbox and forge, and locks forge on Day 1', () => {
     const run = createNewRun('player_1', '西部客', 12345);
     expect(run.lab.mode).toBe('choose');
     expect(run.lab.inspirationPool.length).toBe(6);
+
+    // Day 1 forge is locked as anti-mistake guard
+    expect(enterForge(run).ok).toBe(false);
 
     const mailRes = openMailbox(run);
     expect(mailRes.ok).toBe(true);
     expect(run.lab.mode).toBe('mailbox');
     expect(run.lab.mailBullets.length).toBe(6);
 
-    // Cannot enter forge after opening mailbox
+    // Cannot enter forge after opening mailbox even on Day 2+
+    run.day = 2;
     const forgeRes = enterForge(run);
     expect(forgeRes.ok).toBe(false);
   });
@@ -407,5 +413,55 @@ describe('Arknights-Style Bullet Lab Engine', () => {
     const res = takeMailBullet(run, firstOffer.offerId, 3);
     expect(res.ok).toBe(true);
     expect(run.wheels[3].bullets.length).toBe(1);
+  });
+
+  it('supports reordering bullets up and down within the same wheel and inserting at a specific index', () => {
+    const run = createNewRun('player_6', '护身符客', 9002);
+    // 弹匣1初始为 [attack, defend, defend, defend]
+    const [b0, b1, b2, b3] = run.wheels[0].bullets.map((b) => b.uid);
+
+    // 把末位子弹拖到弹匣1首位（适配子弹护身符第1回合预装）
+    expect(moveBullet(run, b3, 0, 0).ok).toBe(true);
+    expect(run.wheels[0].bullets.map((b) => b.uid)).toEqual([b3, b0, b1, b2]);
+
+    // 把首位子弹向下拖到第2位之后（targetIndex = 3 -> 移至索引2）
+    expect(moveBullet(run, b3, 0, 3).ok).toBe(true);
+    expect(run.wheels[0].bullets.map((b) => b.uid)).toEqual([b0, b1, b3, b2]);
+
+    // 跨弹匣拖入到指定位置（插入到弹匣2首位）
+    const w1FirstBefore = run.wheels[1].bullets[0].uid;
+    expect(moveBullet(run, b3, 1, 0).ok).toBe(true);
+    expect(run.wheels[1].bullets[0].uid).toBe(b3);
+    expect(run.wheels[1].bullets[1].uid).toBe(w1FirstBefore);
+  });
+
+  it('scales card description numbers accurately for 2★ and 3★ without altering non-scaling numbers', () => {
+    // 普通攻击：前进1格不变，6点伤害 -> 9 / 13
+    const atk = getCardDef('attack')!;
+    expect(getScaledCardDescription(atk, 2)).toBe('前进1格，造成9点伤害。');
+    expect(getScaledCardDescription(atk, 3)).toBe('前进1格，造成13点伤害。');
+
+    // 走火-过量装药：游走1格、失去3点生命、距离 ≤ 2 不变；14/7点伤害 -> 21/11
+    const overcharge = getCardDef('gunslinger_07')!;
+    expect(getScaledCardDescription(overcharge, 2)).toBe(
+      '游走1格，失去3点生命，造成21点伤害。若双方距离 ≤ 2，额外造成11点伤害。',
+    );
+
+    // 滑铲：前进2格不变，× 5 -> × 8 / × 11
+    const slide = getCardDef('gunslinger_20')!;
+    expect(getScaledCardDescription(slide, 2)).toBe('前进2格，造成本回合前进格数 × 8 点伤害。');
+    expect(getScaledCardDescription(slide, 3)).toBe('前进2格，造成本回合前进格数 × 11 点伤害。');
+
+    // 蓄势射击：倍率随星级变化
+    const brace = getCardDef('gunslinger_05')!;
+    expect(getScaledCardDescription(brace, 2)).toContain('1.5倍');
+    expect(getScaledCardDescription(brace, 3)).toContain('2.2倍');
+
+    // 压制封锁 & 无限轮盘：按层数线性倍增
+    const lock = getCardDef('pvp_08')!;
+    expect(getScaledCardDescription(lock, 2)).toContain('获得8点格挡');
+    expect(getScaledCardDescription(lock, 2)).toContain('造成12点伤害');
+    const inf = getCardDef('ext_10')!;
+    expect(getScaledCardDescription(inf, 3)).toContain('获得6点【力量】');
   });
 });

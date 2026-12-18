@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   getGlossaryExplanation,
+  getScaledCardDescription,
   type CardDef,
   type Rarity,
   type StarLevel,
@@ -96,6 +97,7 @@ export function CardInspectModal({
 
   if (!card) return null;
   const atlas = BULLET_ICON_ATLAS[card.id];
+  const displayDescription = getScaledCardDescription(card, star);
   const clickableTags = collectClickableTags(card);
   const activeExplanation = activeTerm ? getGlossaryExplanation(activeTerm) : undefined;
 
@@ -178,7 +180,7 @@ export function CardInspectModal({
         </div>
 
         <p className="mt-3 text-sm leading-relaxed text-[#f2e8da] bg-[#120f0d] p-3 border border-[#3d322a] m-0">
-          {card.description}
+          {displayDescription}
         </p>
 
         {/* 所有标签与关键词均可点击查看解释 */}

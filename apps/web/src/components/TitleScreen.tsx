@@ -15,6 +15,7 @@ interface TitleScreenProps {
   onResumeRun: () => void;
   onOpenCodex: () => void;
   onOpenLeaderboard: () => void;
+  onOpenTutorial: () => void;
   onToggleSound: () => void;
   onChangeDefaultSpeed: (speed: BattleSpeedPref) => void;
   onClearSavedRun: () => void;
@@ -31,6 +32,7 @@ export function TitleScreen({
   onResumeRun,
   onOpenCodex,
   onOpenLeaderboard,
+  onOpenTutorial,
   onToggleSound,
   onChangeDefaultSpeed,
   onClearSavedRun,
@@ -184,7 +186,15 @@ export function TitleScreen({
           </button>
         </div>
 
-        <div className="flex justify-center pt-1">
+        <div className="flex items-center justify-center gap-2 pt-1">
+          <button
+            type="button"
+            data-annotate="首页 · 玩法说明按钮"
+            onClick={onOpenTutorial}
+            className="text-[11px] font-bold text-[#67e8f9] hover:text-[#a5f3fc] px-3 py-1 cw-chamfer-xs bg-[#14100e]/85 border border-[#22d3ee]/45 transition cursor-pointer"
+          >
+            ❓ {UI_TEXT.title.tutorial}
+          </button>
           <button
             type="button"
             data-annotate="首页 · 版本号按钮"

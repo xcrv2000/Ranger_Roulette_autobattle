@@ -1,4 +1,4 @@
-import type { CardDef } from '../types.js';
+import { scaleStarValue, type CardDef, type StarLevel } from '../types.js';
 import { GAME_TEXTS } from './gameTexts.js';
 
 export const CARDS: readonly CardDef[] = [
@@ -664,6 +664,47 @@ export const COLLECTIBLE_CARDS: readonly CardDef[] = CARDS.filter((c) => c.colle
 
 export function getCardDef(id: string): CardDef | undefined {
   return CARD_MAP[id];
+}
+
+/**
+ * 按星级动态计算子弹描述中的实际数值（与 battleEngine 结算公式严格一致）：
+ * - 2★ = round(base * 1.5)，3★ = round(base * 2.2)
+ * - 蓄势射击按倍率展示；压制封锁与无限轮盘按层数线性倍增（× star）
+ * - 固定不随星级缩放的数值（移动格数、自伤生命、迟滞层数、连发次数、距离阈值、枚数）保持不变
+ */
+export function getScaledCardDescription(
+  card: Pick<CardDef, 'id' | 'description'>,
+  star: StarLevel,
+): string {
+  if (star === 1) return card.description;
+
+  if (card.id === 'gunslinger_05') {
+    const multText = star === 2 ? '1.5倍' : '2.2倍';
+    if (card.description.includes('与自身当前格挡相等')) {
+      return card.description.replace('与自身当前格挡相等', `自身当前格挡${multText}`);
+    }
+    if (card.description.includes('与自身格挡相等')) {
+      return card.description.replace('与自身格挡相等', `自身格挡${multText}`);
+    }
+    return `${card.description}（${star}★：伤害按${multText}结算）`;
+  }
+
+  if (card.id === 'pvp_08' || card.id === 'ext_10') {
+    return card.description.replace(
+      /(\d+)(点(?:伤害|格挡|【?(?:临时)?力量】?))/g,
+      (_m, numStr: string, suffix: string) => `${Number(numStr) * star}${suffix}`,
+    );
+  }
+
+  return card.description
+    .replace(
+      /(\d+)(点(?:伤害|格挡|【?(?:临时)?力量】?))/g,
+      (_m, numStr: string, suffix: string) => `${scaleStarValue(Number(numStr), star)}${suffix}`,
+    )
+    .replace(
+      /(×\s*)(\d+)/g,
+      (_m, prefix: string, numStr: string) => `${prefix}${scaleStarValue(Number(numStr), star)}`,
+    );
 }
 
 export function syncCardsFromGameTexts(): void {

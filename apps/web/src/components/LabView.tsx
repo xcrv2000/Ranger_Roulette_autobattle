@@ -37,6 +37,7 @@ interface LabViewProps {
   onStartBattle: () => void;
   onToggleSound: () => void;
   onOpenCodex: () => void;
+  onOpenTutorial: () => void;
   onBackToTitle: () => void;
   onInspectCard: (card: CardDef, star: StarLevel) => void;
   onInspectAccessory: (accessoryId: string) => void;
@@ -51,6 +52,7 @@ export function LabView({
   onStartBattle,
   onToggleSound,
   onOpenCodex,
+  onOpenTutorial,
   onBackToTitle,
   onInspectCard,
   onInspectAccessory,
@@ -58,9 +60,15 @@ export function LabView({
 }: LabViewProps) {
   const [selectedBulletUid, setSelectedBulletUid] = useState<string | null>(null);
   const [selectedMailOfferId, setSelectedMailOfferId] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{
+    wheelIndex: number;
+    insertIndex: number;
+  } | null>(null);
   const [selectedForgeOfferId, setSelectedForgeOfferId] = useState<string | null>(null);
   const [burnSelection, setBurnSelection] = useState<string[]>([]);
   const [showInspDrawer, setShowInspDrawer] = useState(false);
+  const [showSkipLabActionConfirm, setShowSkipLabActionConfirm] = useState(false);
+  const [showSkipMailConfirm, setShowSkipMailConfirm] = useState(false);
   const [showSkipInspConfirm, setShowSkipInspConfirm] = useState(false);
   const [showMenuDrawer, setShowMenuDrawer] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -131,7 +139,16 @@ export function LabView({
     });
   };
 
+  const isForgeLockedDay1 = run.day <= 1;
+  const remainingMailCount = useMemo(
+    () => run.lab.mailBullets.filter((m) => !m.taken).length,
+    [run.lab.mailBullets],
+  );
+  const hasEarlyRemainingMail =
+    run.lab.mode === 'mailbox' && run.gunRelic === null && remainingMailCount > 0;
+
   const handleEnterForge = () => {
+    if (isForgeLockedDay1) return;
     sfx.click();
     setSelectedBulletUid(null);
     setSelectedMailOfferId(null);
@@ -141,10 +158,14 @@ export function LabView({
     });
   };
 
-  const handlePlaceMailIntoWheel = (offerId: string, wheelIndex: number) => {
+  const handlePlaceMailIntoWheel = (
+    offerId: string,
+    wheelIndex: number,
+    targetIndex?: number,
+  ) => {
     let errorMsg: string | undefined;
     mutateRun((draft) => {
-      const res = takeMailBullet(draft, offerId, wheelIndex);
+      const res = takeMailBullet(draft, offerId, wheelIndex, targetIndex);
       if (!res.ok) errorMsg = res.error;
     });
     if (errorMsg) {
@@ -153,12 +174,17 @@ export function LabView({
       sfx.click();
       setSelectedMailOfferId(null);
     }
+    setDropTarget(null);
   };
 
-  const handleMoveBulletToWheel = (bulletUid: string, targetWheelIndex: number) => {
+  const handleMoveBulletToWheel = (
+    bulletUid: string,
+    targetWheelIndex: number,
+    targetIndex?: number,
+  ) => {
     let errorMsg: string | undefined;
     mutateRun((draft) => {
-      const res = moveBullet(draft, bulletUid, targetWheelIndex);
+      const res = moveBullet(draft, bulletUid, targetWheelIndex, targetIndex);
       if (!res.ok) errorMsg = res.error;
     });
     if (errorMsg) {
@@ -167,6 +193,7 @@ export function LabView({
       sfx.click();
       setSelectedBulletUid(null);
     }
+    setDropTarget(null);
   };
 
   const handleManualMerge = (wheelIndex: number) => {
@@ -365,13 +392,22 @@ export function LabView({
                   : `研发室 · 弹匣${displayPos + 1}`
               }
               onClick={() => handleWheelClick(wheelIdx)}
-              onDragOver={(e) => e.preventDefault()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDropTarget({ wheelIndex: wheelIdx, insertIndex: w.bullets.length });
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setDropTarget((prev) => (prev?.wheelIndex === wheelIdx ? null : prev));
+                }
+              }}
               onDrop={(e) => {
                 e.preventDefault();
                 const dragUid = e.dataTransfer.getData('text/bullet-uid');
                 const dragMail = e.dataTransfer.getData('text/mail-offer');
-                if (dragUid) handleMoveBulletToWheel(dragUid, wheelIdx);
-                if (dragMail) handlePlaceMailIntoWheel(dragMail, wheelIdx);
+                if (dragUid) handleMoveBulletToWheel(dragUid, wheelIdx, w.bullets.length);
+                if (dragMail) handlePlaceMailIntoWheel(dragMail, wheelIdx, w.bullets.length);
+                setDropTarget(null);
               }}
               style={
                 canHighlightThisWheel
@@ -500,32 +536,84 @@ export function LabView({
                     <span>{UI_TEXT.common.emptyMagazine}</span>
                   </div>
                 ) : (
-                  w.bullets.map((b) => (
-                    <BulletIconTile
-                      key={b.uid}
-                      cardId={b.cardId}
-                      star={b.star}
-                      size="sm"
-                      selected={selectedBulletUid === b.uid}
-                      burnMarked={burnSelection.includes(b.uid)}
-                      draggable={run.lab.mode !== 'forge' || !activeForgeOffer}
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData('text/bullet-uid', b.uid);
-                      }}
-                      onClick={() => {
-                        if (selectedMailOfferId) {
-                          handlePlaceMailIntoWheel(selectedMailOfferId, wheelIdx);
-                          return;
-                        }
-                        if (selectedBulletUid && selectedBulletUid !== b.uid) {
-                          handleMoveBulletToWheel(selectedBulletUid, wheelIdx);
-                          return;
-                        }
-                        handleBulletClick(b.uid);
-                      }}
-                      onLongPressInspect={onInspectCard}
-                    />
-                  ))
+                  w.bullets.map((b, bulletIdx) => {
+                    const showInsertBefore =
+                      dropTarget?.wheelIndex === wheelIdx && dropTarget.insertIndex === bulletIdx;
+                    const showInsertAfter =
+                      bulletIdx === w.bullets.length - 1 &&
+                      dropTarget?.wheelIndex === wheelIdx &&
+                      dropTarget.insertIndex === w.bullets.length;
+
+                    return (
+                      <div
+                        key={b.uid}
+                        onClick={(e) => e.stopPropagation()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const isUpperHalf = e.clientY < rect.top + rect.height / 2;
+                          const nextInsert = isUpperHalf ? bulletIdx : bulletIdx + 1;
+                          setDropTarget((prev) =>
+                            prev?.wheelIndex === wheelIdx && prev.insertIndex === nextInsert
+                              ? prev
+                              : { wheelIndex: wheelIdx, insertIndex: nextInsert },
+                          );
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const isUpperHalf = e.clientY < rect.top + rect.height / 2;
+                          const targetIdx = isUpperHalf ? bulletIdx : bulletIdx + 1;
+                          const dragUid = e.dataTransfer.getData('text/bullet-uid');
+                          const dragMail = e.dataTransfer.getData('text/mail-offer');
+                          if (dragUid) handleMoveBulletToWheel(dragUid, wheelIdx, targetIdx);
+                          if (dragMail) handlePlaceMailIntoWheel(dragMail, wheelIdx, targetIdx);
+                          setDropTarget(null);
+                        }}
+                        className="w-full flex flex-col items-center relative"
+                      >
+                        {showInsertBefore && (
+                          <div className="pointer-events-none absolute -top-1.5 inset-x-1 h-[2.5px] bg-[#fcd34d] shadow-[0_0_8px_#f59e0b] z-10" />
+                        )}
+                        <BulletIconTile
+                          cardId={b.cardId}
+                          star={b.star}
+                          size="sm"
+                          selected={selectedBulletUid === b.uid}
+                          burnMarked={burnSelection.includes(b.uid)}
+                          draggable={run.lab.mode !== 'forge' || !activeForgeOffer}
+                          onDragStart={(e) => {
+                            e.dataTransfer.setData('text/bullet-uid', b.uid);
+                          }}
+                          onDragEnd={() => setDropTarget(null)}
+                          onClick={() => {
+                            if (selectedMailOfferId) {
+                              handlePlaceMailIntoWheel(selectedMailOfferId, wheelIdx, bulletIdx);
+                              return;
+                            }
+                            if (selectedBulletUid && selectedBulletUid !== b.uid) {
+                              const srcIdxInSameWheel = w.bullets.findIndex(
+                                (x) => x.uid === selectedBulletUid,
+                              );
+                              const targetIdx =
+                                srcIdxInSameWheel >= 0 && srcIdxInSameWheel < bulletIdx
+                                  ? bulletIdx + 1
+                                  : bulletIdx;
+                              handleMoveBulletToWheel(selectedBulletUid, wheelIdx, targetIdx);
+                              return;
+                            }
+                            handleBulletClick(b.uid);
+                          }}
+                          onLongPressInspect={onInspectCard}
+                        />
+                        {showInsertAfter && (
+                          <div className="pointer-events-none absolute -bottom-1.5 inset-x-1 h-[2.5px] bg-[#fcd34d] shadow-[0_0_8px_#f59e0b] z-10" />
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -586,25 +674,45 @@ export function LabView({
               </div>
             </button>
 
-            {/* ② 右下大块：锻造（实体装甲台面 + 绘制等离子熔炉美术插画） */}
+            {/* ② 右下大块：锻造（第1天灰显不可点防呆，次日起解锁） */}
             <button
               type="button"
+              disabled={isForgeLockedDay1}
               data-annotate="研发室 · 桌面右侧锻造炉入口"
               onClick={handleEnterForge}
-              className="cw-interlock-forge absolute inset-0 text-right cw-plate-armor hover:brightness-110 active:brightness-95 transition group cursor-pointer border-0 overflow-hidden"
+              className={`cw-interlock-forge absolute inset-0 text-right cw-plate-armor transition group border-0 overflow-hidden ${
+                isForgeLockedDay1
+                  ? 'grayscale opacity-45 cursor-not-allowed'
+                  : 'hover:brightness-110 active:brightness-95 cursor-pointer'
+              }`}
               style={{
-                backgroundImage:
-                  'url(/assets/ui/tex_brushed_gunmetal.svg), radial-gradient(circle at 72% 62%, rgba(244,63,94,0.24) 0%, rgba(30,17,18,0.94) 55%, rgba(16,13,11,0.98) 100%)',
+                backgroundImage: isForgeLockedDay1
+                  ? 'url(/assets/ui/tex_brushed_gunmetal.svg), radial-gradient(circle at 72% 62%, rgba(90,82,76,0.22) 0%, rgba(22,20,19,0.95) 55%, rgba(14,13,12,0.98) 100%)'
+                  : 'url(/assets/ui/tex_brushed_gunmetal.svg), radial-gradient(circle at 72% 62%, rgba(244,63,94,0.24) 0%, rgba(30,17,18,0.94) 55%, rgba(16,13,11,0.98) 100%)',
               }}
             >
-              <div className="absolute bottom-0 right-0 w-[64%] h-[3px] bg-gradient-to-l from-[#fda4af] via-[#f43f5e] to-transparent" />
-              <div className="absolute bottom-0 right-0 h-[79%] w-[2.5px] bg-gradient-to-t from-[#fda4af] via-[#f43f5e]/70 to-[#5b4a3e]/40" />
+              <div
+                className={`absolute bottom-0 right-0 w-[64%] h-[3px] ${
+                  isForgeLockedDay1
+                    ? 'bg-gradient-to-l from-[#6d6156] via-[#4a413b] to-transparent'
+                    : 'bg-gradient-to-l from-[#fda4af] via-[#f43f5e] to-transparent'
+                }`}
+              />
+              <div
+                className={`absolute bottom-0 right-0 h-[79%] w-[2.5px] ${
+                  isForgeLockedDay1
+                    ? 'bg-gradient-to-t from-[#6d6156] via-[#4a413b]/70 to-[#3d322a]/40'
+                    : 'bg-gradient-to-t from-[#fda4af] via-[#f43f5e]/70 to-[#5b4a3e]/40'
+                }`}
+              />
 
               {/* 绘制的赛博等离子锻造炉位图美术资产（边缘柔融进暗枪钢互锁台面） */}
               <img
                 src="/assets/ui/prop_forge.jpg"
                 alt={UI_TEXT.lab.forgeTitle}
-                className="pointer-events-none absolute right-[2%] bottom-1 w-[212px] h-[184px] object-cover object-center opacity-95 group-hover:scale-105 transition duration-300"
+                className={`pointer-events-none absolute right-[2%] bottom-1 w-[212px] h-[184px] object-cover object-center transition duration-300 ${
+                  isForgeLockedDay1 ? 'opacity-55' : 'opacity-95 group-hover:scale-105'
+                }`}
                 style={{
                   maskImage: 'radial-gradient(ellipse 68% 68% at 52% 52%, #000 56%, transparent 100%)',
                   WebkitMaskImage:
@@ -614,17 +722,37 @@ export function LabView({
 
               {/* 右上指示灯 */}
               <div className="absolute top-[23%] right-2.5 flex items-center justify-end gap-1.5">
-                <span className="h-[2px] w-7 bg-gradient-to-l from-[#f43f5e] to-transparent" />
-                <span className="w-2 h-2 bg-[#fda4af] rotate-45 shadow-[0_0_8px_#f43f5e]" />
+                <span
+                  className={`h-[2px] w-7 ${
+                    isForgeLockedDay1
+                      ? 'bg-gradient-to-l from-[#6d6156] to-transparent'
+                      : 'bg-gradient-to-l from-[#f43f5e] to-transparent'
+                  }`}
+                />
+                <span
+                  className={`w-2 h-2 rotate-45 ${
+                    isForgeLockedDay1
+                      ? 'bg-[#6d6156]'
+                      : 'bg-[#fda4af] shadow-[0_0_8px_#f43f5e]'
+                  }`}
+                />
               </div>
 
               {/* 锻造文案 */}
-              <div className="absolute right-2.5 bottom-2.5 space-y-0.5 max-w-[44%] bg-[#0d0b0a]/60 backdrop-blur-[1px] px-2 py-1 border-r-2 border-[#f43f5e]">
-                <div className="text-base font-black text-[#fda4af] tracking-wide leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
-                  {UI_TEXT.lab.forgeTitle}
+              <div
+                className={`absolute right-2.5 bottom-2.5 space-y-0.5 max-w-[44%] bg-[#0d0b0a]/65 backdrop-blur-[1px] px-2 py-1 border-r-2 ${
+                  isForgeLockedDay1 ? 'border-[#6d6156]' : 'border-[#f43f5e]'
+                }`}
+              >
+                <div
+                  className={`text-base font-black tracking-wide leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] ${
+                    isForgeLockedDay1 ? 'text-[#9c9187]' : 'text-[#fda4af]'
+                  }`}
+                >
+                  {isForgeLockedDay1 ? `🔒 ${UI_TEXT.lab.forgeTitle}` : UI_TEXT.lab.forgeTitle}
                 </div>
-                <div className="text-[10px] text-[#e6dace] font-medium leading-tight">
-                  {UI_TEXT.lab.forgeSub}
+                <div className="text-[10px] text-[#b8aca0] font-medium leading-tight">
+                  {isForgeLockedDay1 ? UI_TEXT.lab.forgeLockedDay1Sub : UI_TEXT.lab.forgeSub}
                 </div>
               </div>
             </button>
@@ -713,6 +841,7 @@ export function LabView({
                         setSelectedMailOfferId(m.offerId);
                         e.dataTransfer.setData('text/mail-offer', m.offerId);
                       }}
+                      onDragEnd={() => setDropTarget(null)}
                       onClick={() => {
                         if (m.taken) return;
                         sfx.click();
@@ -893,6 +1022,14 @@ export function LabView({
             disabled={matching || Boolean(run.lab.pendingOrdinaryAccessory)}
             onClick={() => {
               sfx.click();
+              if (run.lab.mode === 'choose') {
+                setShowSkipLabActionConfirm(true);
+                return;
+              }
+              if (hasEarlyRemainingMail) {
+                setShowSkipMailConfirm(true);
+                return;
+              }
               if (run.lab.selectedTags.length === 0) {
                 setShowSkipInspConfirm(true);
                 return;
@@ -977,6 +1114,16 @@ export function LabView({
             </button>
             <button
               type="button"
+              onClick={() => {
+                setShowMenuDrawer(false);
+                onOpenTutorial();
+              }}
+              className="w-full py-2.5 cw-chamfer-sm bg-[#27201c] border border-[#5b4a3e] hover:border-[#22d3ee] text-[#f2e8da] text-xs font-bold cursor-pointer"
+            >
+              ❓ {UI_TEXT.title.tutorial}
+            </button>
+            <button
+              type="button"
               onClick={onToggleSound}
               className="w-full py-2.5 cw-chamfer-sm bg-[#27201c] border border-[#5b4a3e] hover:border-[#f59e0b] text-[#f2e8da] text-xs font-bold cursor-pointer"
             >
@@ -1041,6 +1188,102 @@ export function LabView({
             >
               {UI_TEXT.lab.replaceDiscard}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* 本回合未选择邮筒或锻造时的防呆确认弹窗 */}
+      {showSkipLabActionConfirm && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-5"
+          onClick={() => setShowSkipLabActionConfirm(false)}
+          data-annotate="研发室 · 未选邮筒或锻造确认弹窗"
+        >
+          <div
+            className="w-full max-w-[320px] bg-[#1a1512] border-2 border-[#f59e0b]/85 cw-reticle p-5 space-y-4 shadow-2xl text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-base font-black text-[#fcd34d]">
+              {UI_TEXT.lab.skipLabActionTitle}
+            </div>
+            <p className="text-sm text-[#f2e8da] m-0">
+              {isForgeLockedDay1
+                ? UI_TEXT.lab.skipLabActionMessageDay1
+                : UI_TEXT.lab.skipLabActionMessage}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  setShowSkipLabActionConfirm(false);
+                }}
+                className="py-2.5 cw-chamfer-sm bg-gradient-to-r from-[#f59e0b] to-[#ff6b1a] text-[#0d0b0a] text-xs font-black cursor-pointer"
+              >
+                {UI_TEXT.lab.skipLabActionGoBack}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  setShowSkipLabActionConfirm(false);
+                  if (run.lab.selectedTags.length === 0) {
+                    setShowSkipInspConfirm(true);
+                  } else {
+                    onStartBattle();
+                  }
+                }}
+                className="py-2.5 cw-chamfer-sm bg-[#27201c] border border-[#5b4a3e] text-[#f2e8da] text-xs font-bold cursor-pointer"
+              >
+                {UI_TEXT.lab.skipLabActionConfirm}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 前期邮筒未拿空防呆确认弹窗 */}
+      {showSkipMailConfirm && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-5"
+          onClick={() => setShowSkipMailConfirm(false)}
+          data-annotate="研发室 · 跳过剩余邮筒确认弹窗"
+        >
+          <div
+            className="w-full max-w-[320px] bg-[#1a1512] border-2 border-[#f59e0b]/85 cw-reticle p-5 space-y-4 shadow-2xl text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-base font-black text-[#fcd34d]">
+              {UI_TEXT.lab.skipMailTitle}（{remainingMailCount}）
+            </div>
+            <p className="text-sm text-[#f2e8da] m-0">{UI_TEXT.lab.skipMailMessage}</p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  setShowSkipMailConfirm(false);
+                }}
+                className="py-2.5 cw-chamfer-sm bg-gradient-to-r from-[#f59e0b] to-[#ff6b1a] text-[#0d0b0a] text-xs font-black cursor-pointer"
+              >
+                {UI_TEXT.lab.skipMailGoTake}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.click();
+                  setShowSkipMailConfirm(false);
+                  if (run.lab.selectedTags.length === 0) {
+                    setShowSkipInspConfirm(true);
+                  } else {
+                    onStartBattle();
+                  }
+                }}
+                className="py-2.5 cw-chamfer-sm bg-[#27201c] border border-[#5b4a3e] text-[#f2e8da] text-xs font-bold cursor-pointer"
+              >
+                {UI_TEXT.lab.skipMailConfirm}
+              </button>
+            </div>
           </div>
         </div>
       )}

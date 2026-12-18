@@ -38,6 +38,7 @@ interface BulletIconTileProps {
   active?: boolean;
   draggable?: boolean;
   onDragStart?: (e: React.DragEvent) => void;
+  onDragEnd?: (e: React.DragEvent) => void;
   onClick?: () => void;
   /** 长按（360ms）或桌面右键触发全局通用查看详情弹窗 */
   onLongPressInspect?: (card: CardDef, star: StarLevel) => void;
@@ -53,6 +54,7 @@ export function BulletIconTile({
   active = false,
   draggable = false,
   onDragStart,
+  onDragEnd,
   onClick,
   onLongPressInspect,
 }: BulletIconTileProps) {
@@ -131,6 +133,7 @@ export function BulletIconTile({
         clearTimer();
         onDragStart?.(e);
       }}
+      onDragEnd={onDragEnd}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUpOrCancel}

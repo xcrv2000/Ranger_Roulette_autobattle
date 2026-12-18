@@ -11,6 +11,7 @@ const KEY_PLAYER_ID = 'rr_player_id_v1';
 const KEY_NICKNAME = 'rr_nickname_v1';
 const KEY_ACTIVE_RUN = 'rr_active_run_v3';
 const KEY_SETTINGS = 'rr_settings_v1';
+const KEY_TUTORIAL_SEEN = 'rr_tutorial_seen_v1';
 
 export type BattleSpeedPref = 'step' | 'normal' | 'fast';
 
@@ -47,6 +48,22 @@ export function loadUserSettings(): UserSettings {
 export function saveUserSettings(settings: UserSettings): void {
   try {
     localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
+  } catch {
+    // ignore
+  }
+}
+
+export function hasSeenTutorial(): boolean {
+  try {
+    return localStorage.getItem(KEY_TUTORIAL_SEEN) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markTutorialSeen(): void {
+  try {
+    localStorage.setItem(KEY_TUTORIAL_SEEN, '1');
   } catch {
     // ignore
   }

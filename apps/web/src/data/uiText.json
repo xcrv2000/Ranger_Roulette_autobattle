@@ -18,6 +18,7 @@
     "newRun": "开始新局",
     "codex": "图鉴",
     "leaderboard": "榜单",
+    "tutorial": "玩法说明",
     "settings": "设置",
     "changelogTitle": "更新日志",
     "nameModalTitle": "输入你的代号",
@@ -30,6 +31,7 @@
     "mailboxSub": "打开拿取子弹",
     "forgeTitle": "锻造",
     "forgeSub": "销毁子弹换取饰品",
+    "forgeLockedDay1Sub": "首战后开放",
     "forgeConfirm": "确认锻造",
     "forgeSelected": "销毁",
     "inspirationButton": "灵感",
@@ -43,7 +45,16 @@
     "skipInspirationTitle": "尚未选择灵感",
     "skipInspirationMessage": "是否跳过选择灵感？",
     "skipInspirationGoSelect": "去选灵感",
-    "skipInspirationConfirm": "跳过并开战"
+    "skipInspirationConfirm": "跳过并开战",
+    "skipMailTitle": "邮筒还有剩余子弹",
+    "skipMailMessage": "你的邮筒里有剩余的子弹，是否跳过它们？",
+    "skipMailGoTake": "回去拿取",
+    "skipMailConfirm": "跳过并继续",
+    "skipLabActionTitle": "本回合尚未操作",
+    "skipLabActionMessage": "你还没有选择邮筒或锻造，是否跳过它们？",
+    "skipLabActionMessageDay1": "你还没有打开邮筒拿取子弹，是否跳过？",
+    "skipLabActionGoBack": "回去选择",
+    "skipLabActionConfirm": "跳过并继续"
   },
   "battle": {
     "speedStep": "逐帧",
