@@ -2,6 +2,8 @@
 
 面向手机竖屏玩家的 **异步 PvP 弹匣老虎机自走棋**，基于纯 TypeScript 全栈 Monorepo（React + Vite + Tailwind + Fastify + Node 24 内置 SQLite），支持单容器一键部署到公开服务器。
 
+在线游玩：<https://123.206.213.52/ranger/>
+
 ## 核心玩法特色
 
 - **12 胜夺冠 / 6 负淘汰**：单局 10~15 分钟，每场战前满血、随天数成长最大 HP。
