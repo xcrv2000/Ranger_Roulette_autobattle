@@ -263,15 +263,20 @@ export class GameDatabase {
 
     if (eligibleRows.length > 0) {
       const picked = rng.pick(eligibleRows)!;
+      const opponentSnapshot = JSON.parse(picked.payload) as BuildSnapshot;
+      // 匹配时同步对方基础最大血量与我方一致，构筑保持不动
+      opponentSnapshot.maxHp = snap.maxHp;
       return {
-        snapshot: JSON.parse(picked.payload) as BuildSnapshot,
+        snapshot: opponentSnapshot,
         matchedFrom: picked.losses === snap.losses ? 'exact_player' : 'same_wins_higher_hp',
       };
     }
 
-    // 兜底：若当前池中无符合条件的非本人快照，回落到预设 AI 枪手池
+    // 兜底：若当前池中无符合条件的快照，回落到预设 AI 枪手池
+    const botSnapshot = pickBotSnapshot(snap.day, snap.wins, seed);
+    botSnapshot.maxHp = snap.maxHp;
     return {
-      snapshot: pickBotSnapshot(snap.day, snap.wins, seed),
+      snapshot: botSnapshot,
       matchedFrom: 'bot_pool',
     };
   }
