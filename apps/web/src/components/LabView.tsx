@@ -25,6 +25,7 @@ import {
   type StarLevel,
 } from '@rr/shared';
 import { sfx } from '../utils/sound';
+import { trackTelemetryEvent } from '../utils/storage';
 import { UI_TEXT } from '../utils/uiText';
 import { AccessoryIcon } from './AccessoryIcon';
 import { BulletIconTile } from './BulletIconTile';
@@ -73,9 +74,9 @@ export function LabView({
   const [showMenuDrawer, setShowMenuDrawer] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // 锻造卡片长按计时器（360ms 触发完整详情展开）
+  // 锻造卡片长按计时器（360ms 触发完整详情展开，并抑制松手误选中）
   const forgeHoldTimerRef = useRef<number | null>(null);
-  const forgeHoldTriggeredRef = useRef(false);
+  const forgeSuppressClickUntilRef = useRef<number>(0);
   const forgeHoldStartPosRef = useRef<{ x: number; y: number } | null>(null);
 
   const clearForgeHold = () => {
@@ -133,10 +134,20 @@ export function LabView({
 
   const handleOpenMailbox = () => {
     sfx.click();
+    let ok = false;
     mutateRun((draft) => {
       const res = openMailbox(draft);
+      ok = res.ok;
       if (!res.ok && res.error) showToast(res.error);
     });
+    if (ok) {
+      trackTelemetryEvent({
+        playerId: run.playerId,
+        eventType: 'lab_mailbox',
+        day: run.day,
+        wins: run.wins,
+      });
+    }
   };
 
   const isForgeLockedDay1 = run.day <= 1;
@@ -152,10 +163,20 @@ export function LabView({
     sfx.click();
     setSelectedBulletUid(null);
     setSelectedMailOfferId(null);
+    let ok = false;
     mutateRun((draft) => {
       const res = enterForge(draft);
+      ok = res.ok;
       if (!res.ok && res.error) showToast(res.error);
     });
+    if (ok) {
+      trackTelemetryEvent({
+        playerId: run.playerId,
+        eventType: 'lab_forge',
+        day: run.day,
+        wins: run.wins,
+      });
+    }
   };
 
   const handlePlaceMailIntoWheel = (
@@ -210,6 +231,13 @@ export function LabView({
       sfx.merge();
       const name = getCardDef(mergedInfo.cardId)?.name ?? mergedInfo.cardId;
       showToast(`融合成功：${name} ${'★'.repeat(mergedInfo.newStar)}`);
+      trackTelemetryEvent({
+        playerId: run.playerId,
+        eventType: 'manual_merge',
+        day: run.day,
+        wins: run.wins,
+        payload: mergedInfo,
+      });
     }
   };
 
@@ -255,6 +283,13 @@ export function LabView({
       showToast(errorMsg);
     } else {
       sfx.merge();
+      trackTelemetryEvent({
+        playerId: run.playerId,
+        eventType: 'forge_item',
+        day: run.day,
+        wins: run.wins,
+        payload: { kind: activeForgeOffer.kind, itemId: activeForgeOffer.itemId },
+      });
       setBurnSelection([]);
       setSelectedForgeOfferId(null);
       if (!needsReplace) {
@@ -906,11 +941,12 @@ export function LabView({
                     type="button"
                     disabled={offer.claimed}
                     onPointerDown={(e) => {
-                      forgeHoldTriggeredRef.current = false;
+                      if (e.pointerType === 'mouse' && e.button !== 0) return;
                       forgeHoldStartPosRef.current = { x: e.clientX, y: e.clientY };
                       clearForgeHold();
                       forgeHoldTimerRef.current = window.setTimeout(() => {
-                        forgeHoldTriggeredRef.current = true;
+                        forgeHoldTimerRef.current = null;
+                        forgeSuppressClickUntilRef.current = Date.now() + 550;
                         openOfferDetail();
                       }, 360);
                     }}
@@ -928,12 +964,19 @@ export function LabView({
                     onPointerLeave={clearForgeHold}
                     onContextMenu={(e) => {
                       e.preventDefault();
+                      e.stopPropagation();
                       clearForgeHold();
+                      if (Date.now() < forgeSuppressClickUntilRef.current) {
+                        forgeSuppressClickUntilRef.current = Date.now() + 550;
+                        return;
+                      }
+                      forgeSuppressClickUntilRef.current = Date.now() + 550;
                       openOfferDetail();
                     }}
-                    onClick={() => {
-                      if (forgeHoldTriggeredRef.current) {
-                        forgeHoldTriggeredRef.current = false;
+                    onClick={(e) => {
+                      if (Date.now() < forgeSuppressClickUntilRef.current) {
+                        e.preventDefault();
+                        e.stopPropagation();
                         return;
                       }
                       sfx.click();
@@ -947,7 +990,7 @@ export function LabView({
                         ? { borderColor: gunDef.colorHex }
                         : undefined
                     }
-                    className={`text-left border-2 px-2 py-1.5 flex flex-col justify-between overflow-hidden cw-chamfer-xs transition cursor-pointer ${
+                    className={`cw-no-callout text-left border-2 px-2 py-1.5 flex flex-col justify-between overflow-hidden cw-chamfer-xs transition cursor-pointer ${
                       offer.claimed
                         ? 'opacity-30 border-[#27201c] bg-[#0d0b0a]'
                         : isSel

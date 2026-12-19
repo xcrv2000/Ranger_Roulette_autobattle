@@ -16,10 +16,12 @@ import {
   type PartialGameTextsBundle,
 } from '@rr/shared';
 import { GameDatabase, type DevAnnotationEntry } from './db.js';
+import { renderAdminDashboardHtml } from './adminDashboard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3001);
 const HOST = process.env.HOST || '0.0.0.0';
+const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || '').trim();
 const DB_PATH = process.env.DB_PATH || path.resolve(__dirname, '../../../data/roaming-roulette.db');
 const WEB_DIST_DIR =
   process.env.WEB_DIST_DIR || path.resolve(__dirname, '../../web/dist');
@@ -101,19 +103,111 @@ app.post<{ Body: MatchRequestDto }>('/api/match', async (request, reply) => {
     typeof rawSeed === 'number' && Number.isInteger(rawSeed) && rawSeed >= 1 && rawSeed <= 2147483647
       ? rawSeed
       : crypto.randomInt(1, 2147483647);
-  // 先匹配对手，再保存本次快照（防止极端情况匹配到刚存的自己，虽已有 player_id 过滤）
+  // 先按新规则（同胜场、血量持平或更高、非本人）匹配对手，再将有效非空构筑纳入快照池
   const { snapshot: opponentSnapshot, matchedFrom } = db.findOpponentSnapshot(snapshot, seed);
   db.saveSnapshot(snapshot);
 
+  const matchId = `match_${crypto.randomBytes(6).toString('hex')}`;
   const battleResult = simulateBattle(snapshot, opponentSnapshot, seed);
+
+  // 记录后台运营与平衡数据（单局战斗日志、卡组/饰品/新弹匣胜率与匹配来源）
+  try {
+    db.recordBattleLog({
+      matchId,
+      playerSnapshot: snapshot,
+      opponentSnapshot,
+      matchedFrom,
+      battleResult,
+    });
+  } catch (err) {
+    app.log.warn({ err }, 'Failed to record battle_logs telemetry');
+  }
+
   const response: MatchResponseDto = {
-    matchId: `match_${crypto.randomBytes(6).toString('hex')}`,
+    matchId,
     opponentSnapshot,
     battleResult,
     matchedFrom,
   };
   return response;
 });
+
+app.post<{
+  Body: {
+    playerId?: string;
+    eventType?: string;
+    day?: number;
+    wins?: number;
+    payload?: unknown;
+  };
+}>('/api/telemetry/event', async (request, reply) => {
+  const { playerId, eventType, day, wins, payload } = request.body ?? {};
+  if (
+    typeof playerId !== 'string' ||
+    playerId.length < 3 ||
+    playerId.length > 80 ||
+    typeof eventType !== 'string' ||
+    eventType.length < 2 ||
+    eventType.length > 48
+  ) {
+    return reply.status(400).send({ ok: false });
+  }
+  try {
+    db.recordTelemetryEvent({
+      playerId,
+      eventType,
+      day: typeof day === 'number' ? Math.floor(day) : undefined,
+      wins: typeof wins === 'number' ? Math.floor(wins) : undefined,
+      payload,
+    });
+  } catch {
+    // 埋点记录不阻断正常请求
+  }
+  return { ok: true };
+});
+
+function checkAdminAccess(request: {
+  query?: unknown;
+  headers?: Record<string, string | string[] | undefined>;
+}): boolean {
+  if (!ADMIN_TOKEN) return true;
+  const q = (request.query ?? {}) as Record<string, string | undefined>;
+  const auth = String(request.headers?.authorization || '');
+  const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  return q.token === ADMIN_TOKEN || bearer === ADMIN_TOKEN;
+}
+
+function parseDaysParam(raw: string | undefined): number | null {
+  if (!raw) return 14;
+  if (raw === 'all' || raw === '0') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 14;
+  return Math.min(365, Math.floor(n));
+}
+
+app.get<{ Querystring: { days?: string; token?: string } }>(
+  '/api/admin/stats',
+  async (request, reply) => {
+    if (!checkAdminAccess(request)) {
+      return reply.status(401).send({ error: '需要管理员口令（ADMIN_TOKEN）' });
+    }
+    const windowDays = parseDaysParam(request.query?.days);
+    return db.getAnalyticsReport(windowDays);
+  },
+);
+
+app.get<{ Querystring: { days?: string; token?: string } }>(
+  '/api/admin/dashboard',
+  async (request, reply) => {
+    if (!checkAdminAccess(request)) {
+      return reply.status(401).send('Unauthorized: ADMIN_TOKEN required');
+    }
+    const windowDays = parseDaysParam(request.query?.days);
+    const report = db.getAnalyticsReport(windowDays);
+    reply.header('Content-Type', 'text/html; charset=utf-8');
+    return renderAdminDashboardHtml(report, request.query?.token || '');
+  },
+);
 
 app.post<{
   Body: { snapshot: BuildSnapshot; finalWins: number; finalLosses: number };

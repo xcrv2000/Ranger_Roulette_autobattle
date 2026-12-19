@@ -30,6 +30,7 @@ import {
   saveNickname,
   saveUserSettings,
   submitRunFinish,
+  trackTelemetryEvent,
   type BattleSpeedPref,
   type ClientMatchResult,
 } from './utils/storage';
@@ -273,6 +274,7 @@ export function App() {
     const fresh = createNewRun(playerId, nickname, globalSeed);
     updateRun(fresh);
     setScreen('lab');
+    trackTelemetryEvent({ playerId, eventType: 'run_start', day: 1, wins: 0 });
     if (!hasSeenTutorial()) {
       markTutorialSeen();
       setShowTutorial(true);
@@ -289,6 +291,15 @@ export function App() {
     setMatching(true);
     try {
       const nextRun = structuredClone(run);
+      if (nextRun.lab.selectedTags.length > 0) {
+        trackTelemetryEvent({
+          playerId: nextRun.playerId,
+          eventType: 'inspiration_pick',
+          day: nextRun.day,
+          wins: nextRun.wins,
+          payload: { tags: nextRun.lab.selectedTags },
+        });
+      }
       const battleSeed = deriveNextBattleSeed(nextRun);
       updateRun(nextRun);
 

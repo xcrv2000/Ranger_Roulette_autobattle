@@ -177,6 +177,27 @@ export async function requestMatchOrFallback(
   }
 }
 
+export function trackTelemetryEvent(input: {
+  playerId: string;
+  eventType: string;
+  day?: number;
+  wins?: number;
+  payload?: unknown;
+}): void {
+  try {
+    void fetch('/api/telemetry/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      keepalive: true,
+    }).catch(() => {
+      // 埋点不阻断正常游玩
+    });
+  } catch {
+    // ignore
+  }
+}
+
 export async function submitRunFinish(
   snapshot: BuildSnapshot,
   finalWins: number,

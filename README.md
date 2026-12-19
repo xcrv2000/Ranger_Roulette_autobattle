@@ -52,6 +52,14 @@ node apps/server/dist/index.js
   - 支持在线搜索并修改任意子弹效果、饰品说明、可点击标签词条与界面文案；本地开发时自动写回源码 JSON 文件并实时热刷新界面。
   - 对外正式发布若需隐藏工作台，构建前端时设置 `VITE_HIDE_DEV_TOOLS=true`。
 
+## 后台运营与平衡数据看板
+
+服务端自动在 SQLite 的 `battle_logs`、`telemetry_events`、`snapshots`、`hall_of_fame` 表中记录全量战斗、匹配来源、卡牌/饰品/新弹匣胜率及研发室行为埋点：
+
+- **可视化看板**：浏览器访问 `https://<你的域名>/api/admin/dashboard`（支持按近 24h / 7天 / 14天 / 30天 / 全部筛选）
+- **原始 JSON 导出**：`GET /api/admin/stats?days=14`
+- **访问保护（可选）**：在容器环境变量中配置 `ADMIN_TOKEN=你的口令`，访问时附加 `?token=你的口令` 或 `Authorization: Bearer <口令>`。
+
 ## 挂载到服务器（Docker 一键部署）
 
 将仓库上传至公开 GitHub 后，在服务器上执行：

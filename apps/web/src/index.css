@@ -38,6 +38,15 @@ body {
   padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
 }
 
+/* 彻底屏蔽手机 Chrome / Safari 长按弹出菜单、图片放大预览与文字选中 */
+.cw-no-callout,
+.cw-no-callout * {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none !important;
+}
+
 /* ===== 45° Tactical Chamfered Corners (Apex / Valorant) ===== */
 .cw-chamfer-xs {
   clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);

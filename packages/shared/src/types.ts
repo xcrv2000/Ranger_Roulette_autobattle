@@ -384,7 +384,7 @@ export interface MatchResponseDto {
   matchId: string;
   opponentSnapshot: BuildSnapshot;
   battleResult: BattleResult;
-  matchedFrom: 'exact_player' | 'same_day_player' | 'bot_pool';
+  matchedFrom: 'exact_player' | 'same_wins_higher_hp' | 'bot_pool';
 }
 
 export function getMaxHpForDay(day: number): number {

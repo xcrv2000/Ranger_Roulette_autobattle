@@ -28,6 +28,11 @@ export function rarityNameClass(rarity: Rarity): string {
   }
 }
 
+function isDesktopFinePointer(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 interface BulletIconTileProps {
   cardId: string;
   star?: StarLevel;
@@ -61,9 +66,12 @@ export function BulletIconTile({
   const def = getCardDef(cardId);
   const timerRef = useRef<number | null>(null);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
-  const longPressedRef = useRef(false);
+  const suppressClickUntilRef = useRef<number>(0);
 
   if (!def) return null;
+
+  // 仅桌面鼠标启用 HTML5 draggable，彻底避免手机 Chrome 长按触发系统放大拖拽浮层
+  const allowHtmlDrag = draggable && isDesktopFinePointer();
 
   const clearTimer = () => {
     if (timerRef.current !== null) {
@@ -72,14 +80,21 @@ export function BulletIconTile({
     }
   };
 
+  const triggerInspect = () => {
+    if (!onLongPressInspect) return;
+    suppressClickUntilRef.current = Date.now() + 550;
+    onLongPressInspect(def, star);
+  };
+
   const handlePointerDown = (e: React.PointerEvent) => {
     if (!onLongPressInspect) return;
-    longPressedRef.current = false;
+    // 右键直接交由 onContextMenu 处理
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     startPosRef.current = { x: e.clientX, y: e.clientY };
     clearTimer();
     timerRef.current = window.setTimeout(() => {
-      longPressedRef.current = true;
-      onLongPressInspect(def, star);
+      timerRef.current = null;
+      triggerInspect();
     }, 360);
   };
 
@@ -98,21 +113,26 @@ export function BulletIconTile({
   };
 
   const handleClick = (e: React.MouseEvent) => {
-    if (longPressedRef.current) {
+    if (Date.now() < suppressClickUntilRef.current) {
       e.preventDefault();
       e.stopPropagation();
-      longPressedRef.current = false;
       return;
     }
     onClick?.();
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {
-    if (!onLongPressInspect) return;
+    // 始终屏蔽手机 Chrome 原生长按菜单 / 图片预览
     e.preventDefault();
     e.stopPropagation();
     clearTimer();
-    onLongPressInspect(def, star);
+    if (!onLongPressInspect) return;
+    // 若 360ms 长按刚刚触发过详情弹窗，不重复打开，但延长点击抑制防止松手误选中
+    if (Date.now() < suppressClickUntilRef.current) {
+      suppressClickUntilRef.current = Date.now() + 550;
+      return;
+    }
+    triggerInspect();
   };
 
   const dimClass =
@@ -128,8 +148,12 @@ export function BulletIconTile({
 
   return (
     <div
-      draggable={draggable}
+      draggable={allowHtmlDrag}
       onDragStart={(e) => {
+        if (!allowHtmlDrag) {
+          e.preventDefault();
+          return;
+        }
         clearTimer();
         onDragStart?.(e);
       }}
@@ -141,7 +165,7 @@ export function BulletIconTile({
       onPointerLeave={handlePointerUpOrCancel}
       onClick={handleClick}
       onContextMenu={handleContextMenu}
-      className="flex flex-col items-center gap-0.5 shrink-0 select-none cursor-pointer touch-manipulation"
+      className="cw-no-callout flex flex-col items-center gap-0.5 shrink-0 select-none cursor-pointer touch-manipulation"
     >
       <div
         className={`relative ${dimClass} border-2 ${rarityFrameClass(
@@ -156,11 +180,11 @@ export function BulletIconTile({
                 : ''
         }`}
       >
-        <div className="w-full h-full" style={atlasCssStyle(atlas)} />
+        <div className="w-full h-full pointer-events-none" style={atlasCssStyle(atlas)} />
 
         {/* 仅 2★/3★ 显示星标，1★不显示降噪 */}
         {star > 1 && (
-          <span className="absolute top-0 right-0.5 text-[9px] font-black text-[#fcd34d] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+          <span className="pointer-events-none absolute top-0 right-0.5 text-[9px] font-black text-[#fcd34d] leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
             {'★'.repeat(star)}
           </span>
         )}
@@ -168,20 +192,20 @@ export function BulletIconTile({
         {/* 仅【常驻】显示左下角 45° 旋转翡翠菱形微标 */}
         {def.persistent && (
           <span
-            className="absolute bottom-1 left-1 w-2 h-2 rotate-45 bg-[#10b981] ring-1 ring-black/90"
+            className="pointer-events-none absolute bottom-1 left-1 w-2 h-2 rotate-45 bg-[#10b981] ring-1 ring-black/90"
             title="常驻"
           />
         )}
 
         {burnMarked && (
-          <span className="absolute inset-0 bg-[#881337]/60 flex items-center justify-center text-xs font-black text-white">
+          <span className="pointer-events-none absolute inset-0 bg-[#881337]/60 flex items-center justify-center text-xs font-black text-white">
             🔥
           </span>
         )}
       </div>
 
       {showName && (
-        <span className="text-[10px] text-[#e6dace] leading-tight truncate max-w-[66px] text-center">
+        <span className="pointer-events-none text-[10px] text-[#e6dace] leading-tight truncate max-w-[66px] text-center">
           {def.name}
         </span>
       )}
