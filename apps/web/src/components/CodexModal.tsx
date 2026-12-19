@@ -93,7 +93,7 @@ export function CodexModal({ onClose }: CodexModalProps) {
                 只看常驻
               </label>
             </div>
-            <div className="flex gap-1 overflow-x-auto no-scrollbar pb-0.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               <button
                 type="button"
                 onClick={() => setTagFilter('ALL')}
