@@ -248,15 +248,15 @@ export class GameDatabase {
   ): { snapshot: BuildSnapshot; matchedFrom: MatchedFromSource } {
     const rng = new SeededRng(seed ^ 0x5a5a5a5a);
 
-    // 新匹配规则：同版本、非本人、胜场数完全相同（wins = snap.wins），
-    // 且剩余血量（MAX_LOSSES - losses）与我方持平或更多（即 losses <= snap.losses）
+    // 新匹配规则：同版本、胜场数完全相同（wins = snap.wins），
+    // 且剩余血量（MAX_LOSSES - losses）与我方持平或更多（即 losses <= snap.losses），不排除本人历史快照
     const eligibleRows = this.db
       .prepare(
         `SELECT losses, payload FROM snapshots
-         WHERE version = ? AND wins = ? AND losses <= ? AND player_id != ?
+         WHERE version = ? AND wins = ? AND losses <= ?
          ORDER BY created_at DESC LIMIT 40`,
       )
-      .all(GAME_VERSION, snap.wins, snap.losses, snap.playerId) as Array<{
+      .all(GAME_VERSION, snap.wins, snap.losses) as Array<{
       losses: number;
       payload: string;
     }>;
