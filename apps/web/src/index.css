@@ -31,14 +31,41 @@ body {
   background-color: var(--cw-bg-void);
   color: var(--cw-sand);
   overscroll-behavior-y: none;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 全局禁止手机浏览器（Safari / 夸克 / Chrome）长按弹出复制菜单、图片预览与选词 */
+#root,
+#root * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#root img {
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  user-select: none !important;
+}
+
+/* 保留输入框与文本框的正常输入与选择能力 */
+#root input,
+#root textarea,
+#root [contenteditable="true"] {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .safe-pb {
   padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
 }
 
-/* 彻底屏蔽手机 Chrome / Safari 长按弹出菜单、图片放大预览与文字选中 */
+/* 强化版局部禁选（用于可长按交互元件，禁用原生拖拽与长按菜单） */
 .cw-no-callout,
 .cw-no-callout * {
   -webkit-touch-callout: none !important;

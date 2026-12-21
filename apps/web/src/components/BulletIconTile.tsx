@@ -83,6 +83,11 @@ export function BulletIconTile({
   const triggerInspect = () => {
     if (!onLongPressInspect) return;
     suppressClickUntilRef.current = Date.now() + 550;
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      // ignore
+    }
     onLongPressInspect(def, star);
   };
 
